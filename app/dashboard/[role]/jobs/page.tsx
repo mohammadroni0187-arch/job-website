@@ -63,6 +63,7 @@ function postedAgo(iso: string) {
 }
 
 function isExpired(job: JobRecord) {
+  if (!job.deadline) return false;
   return job.deadline.slice(0, 10) < new Date().toISOString().slice(0, 10);
 }
 

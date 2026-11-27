@@ -1,66 +1,83 @@
+import { jobs } from "@/lib/sample-jobs";
 import Link from "next/link";
-import { Briefcase, ArrowLeft, Search } from "lucide-react";
 
-export default async function JobsPage(props: {
-  searchParams?: Promise<{ query?: string; location?: string }>;
+
+
+const jobTypes = ["Full-time", "Contract", "Hybrid", "Remote"];
+
+export default async function JobsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ query?: string; type?: string | string[] }>;
 }) {
-  const searchParams = await props.searchParams;
-  const query = searchParams?.query || "";
-  const location = searchParams?.location || "";
+  const { query = "", type = [] } = await searchParams;
+
+  // একটা টিক দিলে string, একাধিক দিলে array আসে, তাই সবসময় array বানাচ্ছি
+  const selected = Array.isArray(type) ? type : [type];
+
+  const results = jobs.filter((job) => {
+    const matchesQuery = job.title.toLowerCase().includes(query.toLowerCase());
+    const matchesType = selected.length === 0 || selected.includes(job.type);
+    return matchesQuery && matchesType;
+  });
 
   return (
-    <div className="min-h-screen bg-black text-white px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-white mb-8 transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Home
-        </Link>
-
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-8 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600/10 text-blue-400 border border-blue-500/20">
-              <Briefcase className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">Browse Jobs</h1>
-              <p className="text-sm text-zinc-400">
-                Explore thousands of verified job listings
-              </p>
-            </div>
-          </div>
-
-          {(query || location) && (
-            <div className="my-6 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-              <p className="text-xs text-zinc-400 uppercase tracking-wider mb-1">
-                Active Search Filters:
-              </p>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {query && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 px-3 py-1 text-xs font-medium">
-                    <Search className="h-3 w-3" /> Keyword: &quot;{query}&quot;
-                  </span>
-                )}
-                {location && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-blue-600/20 text-blue-300 border border-blue-500/30 px-3 py-1 text-xs font-medium">
-                    Location: &quot;{location}&quot;
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-8 rounded-xl border border-dashed border-zinc-800 p-8 text-center text-zinc-400">
-            <p className="text-base font-medium text-zinc-300">
-              Job listing directory is ready!
-            </p>
-            <p className="text-xs text-zinc-500 mt-1">
-              Search query: {query || "All roles"} | Location: {location || "Any location"}
-            </p>
-          </div>
+    <main className="min-h-screen bg-black px-4 py-8 text-white">
+      <form className="mx-auto max-w-5xl space-y-6">
+        <div className="flex gap-2 rounded-xl border border-zinc-800 p-3">
+          <input
+            name="query"
+            defaultValue={query}
+            placeholder="Search by job title..."
+            className="min-w-0 flex-1 rounded-lg bg-zinc-900 px-3 py-2 text-sm"
+          />
+          <button className="rounded-lg bg-white px-4 text-sm font-medium text-black">
+            Search Jobs
+          </button>
         </div>
-      </div>
-    </div>
+
+        <div className="grid gap-4 md:grid-cols-[200px_1fr]">
+          <aside className="h-fit space-y-3 rounded-xl border border-zinc-800 p-4">
+            <h2 className="font-semibold">Job Type</h2>
+            {jobTypes.map((item) => (
+              <label key={item} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="type"
+                  value={item}
+                  defaultChecked={selected.includes(item)}
+                />
+                {item}
+              </label>
+            ))}
+            <button className="w-full rounded-lg bg-zinc-800 py-2 text-sm">
+              Apply Filter
+            </button>
+          </aside>
+
+          <section className="space-y-3">
+            <p className="font-semibold">Found {results.length} Jobs</p>
+            {results.map((job) => (
+              <article key={job.id} className="rounded-xl border border-zinc-800 bg-zinc-950 p-5">
+                <h3 className="font-semibold">
+                <Link href={`/jobs/${job.id}`}>{job.title}</Link>
+                </h3>
+                <p className="text-sm text-zinc-400">{job.company} • {job.location}</p>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                  <span className="rounded bg-zinc-900 px-2 py-1">{job.salary}</span>
+                  <span className="rounded bg-zinc-900 px-2 py-1">{job.type}</span>
+                </div>
+                <Link
+                  href={`/jobs/${job.id}`}
+                  className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-sm font-medium text-black"
+                >
+                  View Details
+                </Link>
+              </article>
+            ))}
+          </section>
+        </div>
+      </form>
+    </main>
   );
 }
